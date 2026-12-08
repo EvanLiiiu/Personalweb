@@ -47,12 +47,13 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
 <div class="bar">
   <div class="wrap">
     <h1><img src="../assets/evl-logo.png" alt="">Site admin</h1>
-    <span id="status">Not connected</span>
+    <span id="status" role="status">Connecting…</span>
     <a class="btn sm" id="viewSite" href="../" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">View site ↗</a>
     <button class="btn sm" id="logout" hidden>Log out</button>
     <button class="btn pri" id="publish" disabled>Publish</button>
   </div>
   <div class="wrap"><div class="tabs" role="tablist" id="tabs"></div></div>
+  <div class="wrap" id="deployment" role="status" style="padding-block:8px" hidden></div>
 </div>
 
 <style>
@@ -67,6 +68,7 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
 .chk input{width:auto}
 </style>
 <section class="login" id="login">
+  <div id="bootError" role="alert" hidden><p>Could not check the login configuration. · 无法读取登录配置，请检查网络后重试。</p><button class="btn" onclick="location.reload()">Retry · 重试</button></div>
   <form id="signin" hidden autocomplete="on">
     <h2>Sign in · 登录</h2>
     <label for="user">Username · 用户名</label>
@@ -101,10 +103,10 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
       <b>How to get a token · 如何获取 Token（只需一次）</b>
       <ol>
         <li>GitHub → 右上角头像 → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
-        <li>Expiration 选 <b>No expiration</b>（或最长期限）</li>
+        <li>设置有效期，例如 <b>90 days</b>；到期后可在这里更新 Token。</li>
         <li>Repository access 选 <b>Only select repositories</b> → 选 <b>Personalweb</b></li>
         <li>Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b></li>
-        <li>粘贴到上面。Token 会用你设置的密码加密后保存，以后只用用户名和密码登录。</li>
+        <li>粘贴到上面。Token 会用你设置的密码加密后保存，以后只用用户名和密码登录。请使用独立的强密码；不要把 Token 发给其他人。</li>
       </ol>
     </div>
   </form>
@@ -131,6 +133,7 @@ main{padding:24px 0 96px}
 </style>
 <main class="wrap" id="app" hidden></main>
 <input type="file" id="file" hidden>
+<script src="../media.js"></script>
 
 <script>
 {
@@ -138,7 +141,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-let cfg={repo:'',branch:'main',token:''},state=null,sha=null,dirty=false,tab='projects';
+let cfg={repo:'',branch:'main',token:''},state=null,sha=null,dirty=false,tab='projects',busy=false,remembered=false,watchId=0;
 const previews={};
 const open=new Set();
 
@@ -158,7 +161,7 @@ const S={
     steps:{t:'list',l:'Steps / highlights',item:{title:{t:'text',l:'Title'},text:{t:'text',l:'Text'}},title:x=>x.title},
     links:{t:'list',l:'Links',item:linkS,title:x=>x.label}}
 };
-const TABS=[['profile','Personal'],['quirks','Quirks'],['photos','Photos'],['projects','Engi Projects'],['account','Account']];
+const TABS=[['profile','Personal'],['quirks','Quirks'],['photos','Photos'],['projects','Engi Projects'],['library','Drive 素材'],['account','Account']];
 const blank=s=>Object.fromEntries(Object.entries(s).map(([k,f])=>[k,f.t==='list'||f.t==='tags'?[]:f.t==='select'?f.o[0]:'']));
 
 /* ---------- path helpers ---------- */
@@ -174,20 +177,21 @@ const field=(f,v,p)=>{
   if(f.t==='tags')return `<label for="${id}">${esc(f.l)}</label><input id="${id}" data-p="${P(p)}" data-tags="1" value="${esc((v||[]).join(', '))}">`;
   if(f.t==='select')return `<label for="${id}">${esc(f.l)}</label><select id="${id}" data-p="${P(p)}">${f.o.map(o=>`<option ${o===v?'selected':''}>${o}</option>`).join('')}</select>`;
   if(f.t==='src'){const par=getP(p.slice(0,-1));
-    return `<div class="media"><div class="thumb">${thumb(par)}</div><div><label for="${id}">${esc(f.l)}</label><div class="srcrow"><input id="${id}" data-p="${P(p)}" value="${esc(v)}" placeholder="Upload, or paste a YouTube / Bilibili / Vimeo link"><button class="btn sm" data-up="${P(p)}">Upload</button></div><p class="note">Images are resized automatically. Videos: upload an mp4 under 50 MB, or paste a YouTube / Bilibili link.</p></div></div>`}
+    return `<div class="media"><div class="thumb">${thumb(par)}</div><div><label for="${id}">${esc(f.l)}</label><div class="srcrow"><input id="${id}" data-p="${P(p)}" value="${esc(v)}" placeholder="Upload, or paste a Drive / YouTube / Bilibili / Vimeo file link"><button class="btn sm" data-up="${P(p)}">Upload</button></div><p class="note">可粘贴 Google Drive 单个图片或视频的分享链接，文件需允许访客查看。文件夹链接请放在项目 Links 中。图片上传会自动压缩；大视频建议使用 Drive 链接。</p></div></div>`}
   if(f.t==='list')return `<label>${esc(f.l)}</label>${(v||[]).map((it,i)=>`<div class="sub"><div class="hd"><span class="mono">${esc((f.title&&f.title(it))||'Item '+(i+1))}</span>${moveBtns([...p,i],v.length)}</div>${fields(f.item,it,[...p,i])}</div>`).join('')}<button class="btn sm add" data-add="${P(p)}">+ Add</button>`;
 };
 const fields=(s,o,p)=>`<div class="grid2">${Object.entries(s).filter(([k,f])=>f.t==='text'||f.t==='select').map(([k,f])=>`<div>${field(f,o[k],[...p,k])}</div>`).join('')}</div>`+
   Object.entries(s).filter(([k,f])=>!(f.t==='text'||f.t==='select')).map(([k,f])=>field(f,o[k],[...p,k])).join('');
 const moveBtns=(p,n)=>{const i=p.at(-1);return `<button class="btn sm icon" data-mv="${P(p)}" data-d="-1" ${i===0?'disabled':''} aria-label="Move up">↑</button><button class="btn sm icon" data-mv="${P(p)}" data-d="1" ${i===n-1?'disabled':''} aria-label="Move down">↓</button><button class="btn sm icon" data-del="${P(p)}" aria-label="Delete">✕</button>`};
-const resolve=src=>previews[src]||(/^https?:/i.test(src)?src:'../'+src);
+const resolve=src=>previews[src]||SiteMedia.image(src).replace(/^(?!https?:|#|\/)/,'../');
 const thumb=m=>{if(!m||!m.src)return 'No file';
-  if(m.type==='video'){if(/youtu|bilibili|vimeo/i.test(m.src))return 'Video link';return `<video src="${esc(resolve(m.src))}" muted preload="metadata"></video>`}
+  if(m.type==='video'){if(SiteMedia.embed(m.src))return 'Video link';return `<video src="${esc(resolve(m.src))}" muted preload="metadata"></video>`}
   return `<img src="${esc(resolve(m.src))}" alt="">`};
 
 const render=()=>{
   $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
   let h='';
+  if(tab==='library'){$('app').innerHTML=`<div class="card"><h2>Drive 素材库</h2><p>照片、作品、音乐、视频和项目资料统一放在你的 Drive 文件夹中。</p><p><a href="https://drive.google.com/drive/folders/13rL-ny5g4Ujq81clZ4CECTbA9g9B06Ur" target="_blank" rel="noopener">打开网站素材文件夹</a></p><p>选择单个文件，复制分享链接，再粘贴到 Photos 或项目 Images & videos 的 File or URL。视频请选择 Type = video；图片请选择 image。需要让网站访客查看的文件，应允许“知道链接的任何人”查看。</p><p class="note">后台不会自动发布整个文件夹，也不会更改 Drive 分享权限。私密或学校限定文件请先下载，再通过 Upload 上传要公开的副本。</p></div>`;return}
   if(tab==='account'){$('app').innerHTML=`<form class="card" id="acctForm"><h3 style="margin:0 0 4px">Change username or password · 修改用户名或密码</h3><p class="note">Signed in as <b>${esc(who)}</b>.</p>
     <label for="auser">New username · 新用户名</label><input id="auser" value="${esc(who)}" autocomplete="username" autocapitalize="off">
     <div class="row2 eq"><div><label for="apass">New password · 新密码</label><input id="apass" type="password" autocomplete="new-password"></div><div><label for="apass2">Repeat · 再输一次</label><input id="apass2" type="password" autocomplete="new-password"></div></div>
@@ -202,11 +206,12 @@ const render=()=>{
   $('app').innerHTML=h;
 };
 const setStatus=(t,c)=>{$('status').textContent=t;$('status').className=c||''};
-const markDirty=()=>{dirty=true;$('publish').disabled=false;setStatus('Unsaved changes','dirty')};
+const setBusy=value=>{busy=value;$('app').inert=value;$('tabs').inert=value;$('logout').disabled=value;$('publish').disabled=value||!dirty};
+const markDirty=()=>{dirty=true;$('publish').disabled=busy;setStatus('Unsaved changes · 未发布的修改','dirty')};
 
 /* ---------- GitHub API ---------- */
 const api=async(path,opt={})=>{
-  const r=await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`,{...opt,headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
+  const r=await fetch(`https://api.github.com/repos/${cfg.repo}/${path}`,{...opt,signal:AbortSignal.timeout(20000),cache:'no-store',headers:{Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}});
   const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=new Error(j.message||('HTTP '+r.status));e.status=r.status;throw e}
   return j};
@@ -218,14 +223,39 @@ const load=async()=>{
   for(const k of ['quirks','photos','projects'])state[k]=state[k]||[];
   state.profile=state.profile||blank(S.profile);
 };
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const watchDeployment=async(id,commit)=>{
+  const run=++watchId,box=$('deployment');box.hidden=false;
+  const commitLink=`<a href="https://github.com/${esc(cfg.repo)}/commit/${esc(commit)}" target="_blank" rel="noopener">查看保存记录</a>`;
+  box.innerHTML=`已保存到 GitHub，正在等待网站更新… ${commitLink}`;
+  for(let n=0;n<30&&run===watchId;n++){
+    try{
+      const r=await fetch(new URL('../content.json?publish='+encodeURIComponent(id)+'&t='+Date.now(),location.href),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+      if(r.ok&&(await r.json())._meta?.publishId===id){
+        if(run!==watchId)return;
+        box.innerHTML=`已确认正式网站更新 ✓ · <a href="../?v=${esc(id)}" target="_blank" rel="noopener">查看网站</a> · ${commitLink}`;
+        if(!dirty)setStatus('Live ✓ · 已上线','ok');return;
+      }
+    }catch(e){}
+    await wait(4000);
+  }
+  if(run!==watchId)return;
+  box.innerHTML=`内容已保存到 GitHub，但尚未确认此网站更新。请检查 Vercel 的 Git 连接、生产分支和部署记录。 ${commitLink} <button class="btn sm" id="checkDeployment">重新检查</button>`;
+  $('checkDeployment').onclick=()=>watchDeployment(id,commit);
+  if(!dirty)setStatus('Saved · 等待部署确认','dirty');
+};
 const publish=async()=>{
-  $('publish').disabled=true;setStatus('Publishing…');
+  if(busy||!dirty)return;
+  setBusy(true);setStatus('Saving to GitHub…');
   try{
-    const j=await api('contents/content.json',{method:'PUT',body:JSON.stringify({message:'Update site content via admin',content:b64enc(JSON.stringify(state,null,2)+'\n'),sha,branch:cfg.branch})});
-    sha=j.content.sha;dirty=false;setStatus('Published ✓ — live in about 1 minute','ok');
+    const id=crypto.randomUUID();
+    const next={...state,_meta:{...state._meta,publishId:id,publishedAt:new Date().toISOString()}};
+    const j=await api('contents/content.json',{method:'PUT',body:JSON.stringify({message:'Update site content via admin',content:b64enc(JSON.stringify(next,null,2)+'\n'),sha,branch:cfg.branch})});
+    sha=j.content.sha;state=next;dirty=false;setStatus('Saved ✓ · 正在部署','ok');
+    void watchDeployment(id,j.commit.sha);
   }catch(e){
-    $('publish').disabled=false;
-    setStatus(e.status===409?'Someone else changed the site — reload the page and redo your edit':'Publish failed: '+e.message,'bad')}
+    setStatus(e.status===409?'发布冲突：GitHub 内容已变化。你的修改仍留在这里，请先复制保存再刷新。':e.status===401?'Token 已失效，请退出后重新设置登录。':e.status===403?'Token 缺少 Contents: Read and write 权限，或仓库规则阻止了发布。':'发布未确认，修改已保留：'+e.message,'bad');
+  }finally{setBusy(false)}
 };
 
 /* ---------- uploads ---------- */
@@ -245,7 +275,7 @@ const upload=async raw=>{
   if(raw.size>50e6)throw new Error(`${raw.name} is over 50 MB — upload it to YouTube or Bilibili and paste the link instead`);
   const file=await shrink(raw);
   const ext=(file.name.match(/\.(\w+)$/)||[,'bin'])[1].toLowerCase();
-  const path=`assets/uploads/${stamp()}-${slug(file.name)}.${ext}`;
+  const path=`assets/uploads/${stamp()}-${crypto.randomUUID().slice(0,8)}-${slug(file.name)}.${ext}`;
   const data=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(file)});
   await api('contents/'+path,{method:'PUT',body:JSON.stringify({message:'Upload '+file.name,content:data,branch:cfg.branch})});
   previews[path]=URL.createObjectURL(file);
@@ -254,14 +284,18 @@ const upload=async raw=>{
 let upTarget=null,multi=false;
 $('file').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  if(busy)return;setBusy(true);
+  try{
   for(const [n,f] of files.entries()){
     setStatus(`Uploading ${n+1}/${files.length}: ${f.name}…`);
     try{const r=await upload(f);
       if(multi){state.photos.push({type:r.type,src:r.path,caption:'',link:''})}
       else{setP(upTarget,r.path);const par=getP(upTarget.slice(0,-1));if('type' in par)par.type=r.type}
+      markDirty();
     }catch(err){setStatus('Upload failed: '+err.message,'bad');render();return}
   }
   render();markDirty();setStatus('Uploaded ✓ — press Publish to put it on the site','dirty');
+  }finally{setBusy(false)}
 });
 
 /* ---------- events ---------- */
@@ -301,9 +335,12 @@ const unseal=async(a,user,pw)=>{const key=await kdf(user,pw,b64u8(a.salt),a.iter
 let authFile=null,who='';
 const SESSION='admin.session';
 const show=id=>{for(const x of ['signin','setup'])$(x).hidden=x!==id};
+const clearSession=()=>{store.del(SESSION);try{sessionStorage.removeItem(SESSION)}catch(e){}};
+const saveSession=()=>{clearSession();const value=JSON.stringify({cfg,who});if(remembered)store.set(SESSION,value);else try{sessionStorage.setItem(SESSION,value)}catch(e){}};
 const enter=async(c,user,remember)=>{
   cfg=c;who=user;await load();
-  if(remember)store.set(SESSION,JSON.stringify({cfg,who}));
+  remembered=remember;saveSession();
+  for(const id of ['token','pass','npass','npass2'])$(id).value='';
   $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;setStatus('Signed in as '+who,'ok');render()};
 const saveAuth=async(user,pw)=>{
   const sealed=await seal({repo:cfg.repo,branch:cfg.branch,token:cfg.token},user,pw);
@@ -313,37 +350,64 @@ const saveAuth=async(user,pw)=>{
 const pwProblem=(u,a,b)=>!u.trim()?'Choose a username · 请设置用户名':a.length<10?'Password needs at least 10 characters · 密码至少 10 位':a!==b?'Passwords do not match · 两次密码不一致':'';
 
 $('signin').addEventListener('submit',async e=>{e.preventDefault();
+  if(busy)return;
   const u=$('user').value,p=$('pass').value,m=$('loginMsg');
   if(!u||!p){m.textContent='Enter username and password · 请输入用户名和密码';return}
   m.textContent='Signing in…';
-  let c;try{c=await unseal(authFile,u,p)}catch(err){m.textContent='Wrong username or password · 用户名或密码错误';$('pass').value='';return}
-  try{await enter(c,u.trim(),$('remember').checked)}catch(err){m.textContent=err.status===401?'The saved GitHub token no longer works — use “Forgot password” to set a new one · Token 已失效，请点“忘记密码”重新设置':'Error: '+err.message}
+  busy=true;const submit=e.target.querySelector('button[type=submit]');submit.disabled=true;
+  try{
+    let c;try{c=await unseal(authFile,u,p)}catch(err){m.textContent='Wrong username or password · 用户名或密码错误';$('pass').value='';return}
+    try{await enter(c,u.trim(),$('remember').checked)}catch(err){m.textContent=err.status===401?'The saved GitHub token no longer works — use “Forgot password” to set a new one · Token 已失效，请点“忘记密码”重新设置':'登录未完成：'+err.message}
+  }finally{busy=false;submit.disabled=false}
 });
 $('toReset').onclick=e=>{e.preventDefault();$('setupTitle').textContent='Reset login · 重置登录';$('setupLead').textContent='Enter a GitHub token for this repository to set a new username and password.';show('setup')};
 $('setup').addEventListener('submit',async e=>{e.preventDefault();
+  if(busy)return;
   const m=$('setupMsg'),u=$('nuser').value,a=$('npass').value,b=$('npass2').value;
   const c={repo:$('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),branch:$('branch').value.trim()||'main',token:$('token').value.trim()};
   if(!c.repo||!c.token){m.textContent='Repository and token are both needed · 请填写仓库和 Token';return}
   const bad=pwProblem(u,a,b);if(bad){m.textContent=bad;return}
+  if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)){m.textContent='仓库格式应为 owner/name';return}
+  busy=true;const submit=e.target.querySelector('button[type=submit]');submit.disabled=true;
+  try{
   m.textContent='Checking token…';cfg=c;
   try{await load()}catch(err){m.textContent=err.status===401?'Token not accepted · Token 无效，请检查是否复制完整':err.status===404?'Repository or content.json not found · 找不到仓库，或 Token 没有这个仓库的权限':'Error: '+err.message;return}
   m.textContent='Saving login…';
   try{await saveAuth(u,a)}catch(err){m.textContent='Could not save login: '+err.message+(err.status===403?' · Token 需要 Contents: Read and write 权限':'');return}
-  await enter(c,u.trim(),true);setStatus('Login saved ✓ — from now on just use username and password','ok');
+  await enter(c,u.trim(),false);setStatus('Login saved ✓ — from now on just use username and password','ok');
+  }catch(err){m.textContent='登录未完成，请重试：'+err.message}finally{busy=false;submit.disabled=false}
 });
 document.addEventListener('submit',async e=>{if(e.target.id!=='acctForm')return;e.preventDefault();
   const m=$('acctMsg'),u=$('auser').value,a=$('apass').value,b=$('apass2').value;
   const bad=pwProblem(u,a,b);if(bad){m.textContent=bad;return}
   m.textContent='Saving…';
-  try{await saveAuth(u,a);who=u.trim();if(store.get(SESSION))store.set(SESSION,JSON.stringify({cfg,who}));m.textContent='Saved ✓ · 已保存';setStatus('Signed in as '+who,'ok')}catch(err){m.textContent='Error: '+err.message}
+  if(busy)return;setBusy(true);
+  try{await saveAuth(u,a);who=u.trim();saveSession();$('apass').value='';$('apass2').value='';m.textContent='Saved ✓ · 已保存';setStatus('Signed in as '+who,'ok')}catch(err){m.textContent='Error: '+err.message}finally{setBusy(false)}
 });
 $('logout').onclick=()=>{if(dirty&&!$('logout').dataset.sure){$('logout').dataset.sure=1;$('logout').textContent='Unsaved changes — log out anyway?';return}
-  dirty=false;store.del(SESSION);store.del('admin.cfg');location.reload()};
+  dirty=false;watchId++;clearSession();store.del('admin.cfg');location.reload()};
 
 (async()=>{
-  try{const s=JSON.parse(store.get(SESSION)||'null');if(s&&s.cfg){try{await enter(s.cfg,s.who,true);return}catch(e){store.del(SESSION)}}}catch(e){}
-  try{const r=await fetch('auth.json',{cache:'no-store'});if(r.ok)authFile=await r.json()}catch(e){}
-  if(authFile&&authFile.data){show('signin');$('user').focus()}else show('setup');
+  try{
+    let temporary=null;try{temporary=sessionStorage.getItem(SESSION)}catch(e){}
+    const persistent=store.get(SESSION),s=JSON.parse(temporary||persistent||'null');
+    if(s&&s.cfg){try{await enter(s.cfg,s.who,!temporary);return}catch(e){clearSession()}}
+  }catch(e){clearSession()}
+  try{
+    // Read the latest login configuration even before a deployment finishes.
+    let r;
+    try{
+      r=await fetch('https://api.github.com/repos/EvanLiiiu/Personalweb/contents/admin/auth.json?ref=main',{cache:'no-store',headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(12000)});
+      if(r.ok){const file=await r.json();authFile=JSON.parse(b64dec(file.content))}
+      else if(r.status!==404)throw new Error('GitHub HTTP '+r.status);
+    }catch(e){
+      r=await fetch('auth.json',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(r.ok)authFile=await r.json();else if(r.status!==404)throw new Error('HTTP '+r.status);
+    }
+    if(authFile&&!authFile.data)throw new Error('Invalid login configuration');
+    if(authFile){show('signin');$('user').focus();setStatus('Sign in · 请登录')}
+    else{show('setup');setStatus('First-time setup · 需要首次设置')}
+  }catch(e){$('bootError').hidden=false;setStatus('Connection failed · 连接失败','bad')}
 })();
 }
 </script>
