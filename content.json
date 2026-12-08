@@ -1,0 +1,68 @@
+{
+  "profile": {
+    "name": "Evan",
+    "tagline": "I'm Evan — I build robots that can feel what they touch.",
+    "about": "I'm a high school student in New Jersey who likes the moment a machine stops being a diagram and starts doing something in the real world.\n\nMost of my time goes into mechanical engineering and robotics — especially touch. Cameras tell a robot what something looks like; I want robot hands to know what something is, the way your fingertip knows metal from wood before you think about it.\n\nOutside the lab I'm usually taking things apart, sketching mechanisms, or photographing whatever looks good in hard light.",
+    "facts": [
+      { "label": "Based in", "value": "New Jersey, USA" },
+      { "label": "Focus", "value": "Mechanical engineering" },
+      { "label": "Also into", "value": "Mechatronics, robot learning" },
+      { "label": "Currently", "value": "EffuSense research" }
+    ],
+    "links": [
+      { "label": "GitHub", "url": "https://github.com/EvanLiiiu" }
+    ]
+  },
+  "quirks": [
+    { "title": "Thermometer hands", "text": "I can usually guess if a table is metal or stone before I look — occupational hazard.", "tag": "temp", "sample": true },
+    { "title": "Disassembly first", "text": "Every broken gadget at home gets opened before it gets thrown out.", "tag": "habit", "sample": true },
+    { "title": "Sketch everything", "text": "Mechanisms on napkins, receipts, the back of worksheets.", "tag": "habit", "sample": true },
+    { "title": "Night builder", "text": "Best ideas show up after 11 pm, worst solder joints too.", "tag": "time", "sample": true },
+    { "title": "Hard-light photos", "text": "I chase shadows more than subjects.", "tag": "eye", "sample": true },
+    { "title": "One more test", "text": "The experiment is never really done — just paused.", "tag": "mindset", "sample": true }
+  ],
+  "photos": [],
+  "projects": [
+    {
+      "kicker": "Research · ongoing",
+      "title": "EffuSense",
+      "text": "An active thermal tactile fingertip for robotic grippers. It identifies what an object is made of from a single touch — then sets the grip force to match.\n\nA heated temperature-sensor array measures how quickly heat leaves the fingertip into the object (thermal effusivity). A physics-informed neural network turns that curve into a material guess, and the gripper adapts: firm on metal, gentle on glass.",
+      "media": [],
+      "steps": [
+        { "title": "Sense", "text": "Heated sensor array records the temperature drop on contact" },
+        { "title": "Infer", "text": "Physics-informed neural network classifies the material" },
+        { "title": "Act", "text": "Gripper chooses an adaptive grip force" }
+      ],
+      "tags": ["Manipulation", "Mechatronics", "Robot learning", "Thermal sensing"],
+      "links": []
+    },
+    {
+      "kicker": "Industrial design",
+      "title": "EVL Multitool",
+      "text": "A pocket tool for photographers, sized exactly like a credit card — 85.6 × 53.98 mm — so it lives in a wallet and comes out on every shoot.\n\nOne plate carries a printed exposure guide (aperture f/2.8–f/11, shutter 1/1000–1/2, ISO 100–25600, each with a pictogram of what the setting does to the picture), hex cutouts, covered slots sized for memory cards, and a ruler along the bottom edge. It went from a hand sketch with dimensions to a finished render carrying my EVL mark.",
+      "media": [
+        { "type": "image", "src": "assets/multitool-render.jpg", "caption": "Final render" },
+        { "type": "image", "src": "assets/multitool-sketch.jpg", "caption": "First sketch with dimensions" }
+      ],
+      "steps": [
+        { "title": "Sketch", "text": "Card outline and slot sizes, by hand" },
+        { "title": "Design", "text": "Exposure guide pictograms and layout" },
+        { "title": "Render", "text": "Final plate with the EVL logo" }
+      ],
+      "tags": ["Industrial design", "Product design", "Photography", "CAD"],
+      "links": []
+    },
+    {
+      "kicker": "Internship",
+      "title": "Noetix Robotics",
+      "text": "Robotics internship at Noetix Robotics (松延动力), a humanoid robot company — seeing how research turns into hardware that ships.",
+      "media": [],
+      "steps": [
+        { "title": "Role", "text": "Details to be added by Evan" },
+        { "title": "Learned", "text": "Details to be added by Evan" }
+      ],
+      "tags": ["Humanoid robots", "Industry"],
+      "links": []
+    }
+  ]
+}

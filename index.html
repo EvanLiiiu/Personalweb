@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evan — sense. design. build.</title>
+<meta name="claude:search" content="A dark personal portfolio website for a high school robotics and mechanical engineering student. Visitors move the cursor over a thermal sensor grid that heats up like a fingertip, then read sections on the student, personal quirks, a photo and video gallery and engineering projects including a thermal sensing fingertip and a credit-card photographer's multitool. Black background with heat-map orange accents, large terse headings, in the style of a designer portfolio.">
+<link rel="icon" href="assets/evl-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: quiet, confident, black-box engineering — few words, lots of dark.
+   IDEA: the page is a thermal tactile sensor; your cursor is a warm fingertip.
+   PICTURE: a live heat grid in the hero that glows where you touch.
+   COLOUR and TYPE: black, bone white, heat ramp (ember #ff5a1f) as the only accent; Inter Tight + JetBrains Mono for readouts.
+   LAYOUT: sticky minimal nav, full-bleed hero, then Personal / Quirks / Photos / Engi Projects bands. Content comes from content.json (edited in /admin). */
+:root{color-scheme:dark;--bg:#000;--ink:#f2efe9;--dim:#8a8680;--line:#1f1e1c;--heat:#ff5a1f;--warm:#ffb347}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+p a{color:var(--warm)}
+.band{padding:clamp(56px,8vw,120px) max(5vw,16px);border-top:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto}
+h2{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 28px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.mono{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--dim)}
+.sample{font-size:13px;color:var(--dim);margin:-14px 0 28px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btns a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid #3a3733;border-radius:99px;text-decoration:none;font-size:15px}
+.btns a:hover,.btns a:focus-visible{border-color:var(--heat);color:var(--heat)}
+.vid{position:relative;aspect-ratio:16/9;background:#0b0a09;border:1px solid var(--line)}
+.vid iframe,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:16px max(5vw,16px);background:rgba(0,0,0,.72);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .me{font-weight:800;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:12px}
+nav .me img{width:26px;height:auto}
+nav .me b>span:last-child{color:var(--heat)}
+nav .links{display:flex;gap:22px;flex-wrap:wrap}
+nav .links a{text-decoration:none;color:var(--dim);font-size:15px;padding:10px 0}
+nav .links a:hover,nav .links a:focus-visible{color:var(--ink)}
+</style>
+<nav>
+  <a class="me" href="#top"><img src="assets/evl-logo.png" alt="" width="26" height="30"><b><span id="navName">Evan</span><span>.</span></b></a>
+  <div class="links">
+    <a href="#personal">Personal</a>
+    <a href="#quirks">Quirks</a>
+    <a href="#photos">Photos</a>
+    <a href="#projects">Engi Projects</a>
+  </div>
+</nav>
+
+<style>
+.hero{position:relative;min-height:calc(100svh - 64px);display:grid;align-items:end;padding:0 max(5vw,16px) clamp(32px,6vw,72px);overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .txt{position:relative;max-width:1240px;margin:0 auto;width:100%;pointer-events:none}
+.hero h1{font-size:clamp(56px,11vw,150px);line-height:.92;margin:0 0 24px;font-weight:800;letter-spacing:-.045em}
+.hero h1 i{font-style:normal;color:var(--heat)}
+.hero p{max-width:34ch;font-size:clamp(18px,2vw,22px);margin:0;color:var(--ink)}
+.readout{position:absolute;top:24px;right:max(5vw,16px);display:grid;gap:4px;text-align:right}
+.readout b{color:var(--ink);font-weight:500}
+.hint{position:absolute;top:24px;left:max(5vw,16px)}
+</style>
+<header class="hero" id="top">
+  <canvas id="heat" aria-hidden="true"></canvas>
+  <div class="mono hint">move to touch ↘</div>
+  <div class="mono readout" aria-hidden="true">
+    <div>fingertip <b id="rT">24.0</b> °C</div>
+    <div>contact <b id="rC">0.00</b> s</div>
+    <div>material <b id="rM">—</b></div>
+  </div>
+  <div class="txt">
+    <h1>sense.<br>design.<br><i>build.</i></h1>
+    <p id="tagline">I'm Evan — I build robots that can feel what they touch.</p>
+  </div>
+</header>
+
+<style>
+.personal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:start}
+.personal p{margin:0 0 18px;max-width:62ch}
+.facts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.facts li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.facts li span:first-child{color:var(--dim)}
+.facts li span:last-child{text-align:right}
+@media(max-width:760px){.personal{grid-template-columns:1fr}}
+</style>
+<section class="band" id="personal">
+  <div class="wrap personal">
+    <div><h2>Personal</h2><div id="about"></div></div>
+    <div><ul class="facts" id="facts"></ul><div class="btns" id="plinks"></div></div>
+  </div>
+</section>
+
+<style>
+.quirks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.q{background:var(--bg);padding:28px 24px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;transition:background .3s}
+.q:hover{background:#0d0b0a}
+.q h3{margin:0 0 10px;font-size:22px;line-height:1.2}
+.q p{margin:0;color:var(--dim);font-size:16px}
+.q .t{color:var(--heat)}
+</style>
+<section class="band" id="quirks">
+  <div class="wrap">
+    <h2>Quirks</h2>
+    <p class="sample" id="qsample" hidden>Sample quirks — to be replaced with Evan's own.</p>
+    <div class="quirks" id="qlist"></div>
+  </div>
+</section>
+
+<style>
+.gal{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin}
+.ph{flex:0 0 clamp(240px,32vw,400px);scroll-snap-align:start;margin:0}
+.ph .fr{aspect-ratio:4/5;background:radial-gradient(120% 80% at 30% 20%,#2a1a12,#080707 70%);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;position:relative}
+.ph img,.ph video{width:100%;height:100%;object-fit:cover;display:block}
+.ph iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ph figcaption{padding-top:10px}
+.ph figcaption a{color:var(--warm)}
+.galnav{display:flex;gap:10px;margin-top:16px}
+.galnav button{width:48px;height:48px;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;cursor:pointer;border-radius:50%}
+.galnav button:hover,.galnav button:focus-visible{border-color:var(--heat);color:var(--heat)}
+</style>
+<section class="band" id="photos">
+  <div class="wrap">
+    <h2>Photos</h2>
+    <div class="gal" id="gal" tabindex="0" aria-label="Photo gallery"></div>
+    <div class="galnav"><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button></div>
+  </div>
+</section>
+
+<style>
+.proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(24px,5vw,72px);padding:clamp(28px,4vw,48px) 0;border-top:1px solid var(--line)}
+.proj h3{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:8px 0 14px;letter-spacing:-.02em}
+.proj p{margin:0 0 14px;max-width:62ch}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tags span{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px;color:var(--dim)}
+.steps{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);align-content:start}
+.steps div{background:var(--bg);padding:18px 20px}
+.steps b{display:block;margin-bottom:4px}
+.steps span{color:var(--dim);font-size:16px}
+.shots{display:grid;gap:12px;align-content:start}
+.shots figure{margin:0}
+.shots img{width:100%;display:block;border:1px solid var(--line);background:#fff}
+.shots figcaption{padding-top:8px}
+.shots .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.shots .pair img{aspect-ratio:3/2;object-fit:cover}
+@media(max-width:760px){.proj{grid-template-columns:1fr}}
+@media(max-width:600px){.shots .pair{grid-template-columns:1fr}}
+</style>
+<section class="band" id="projects">
+  <div class="wrap">
+    <h2>Engi Projects</h2>
+    <div id="plist"><p class="mono">Loading…</p></div>
+  </div>
+</section>
+
+<style>
+footer{padding:48px max(5vw,16px);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+footer .big{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.02em;margin:0}
+footer .mono a{text-decoration:none}
+</style>
+<footer>
+  <p class="big">Let's build something <span style="color:var(--heat)">warm</span>.</p>
+  <div class="mono">© <span id="yr"></span> Evan · <a href="https://github.com/EvanLiiiu">github.com/EvanLiiiu</a> · <a href="admin/">admin</a></div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{u=String(u||'').trim();return /^(https?:\/\/|mailto:|assets\/|photos\/|\.\/|#)/i.test(u)&&!/^javascript:/i.test(u)?u:'#'};
+/* text: blank line = new paragraph; [label](url) = link */
+const rich=t=>esc(t).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,l,u)=>`<a href="${esc(safeUrl(u.replace(/&amp;/g,'&')))}" target="_blank" rel="noopener">${l}</a>`);
+const paras=t=>String(t||'').split(/\n\s*\n/).filter(x=>x.trim()).map(x=>`<p>${rich(x).replace(/\n/g,'<br>')}</p>`).join('');
+const linksHtml=ls=>(ls||[]).filter(l=>l&&l.url).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label||l.url)} ↗</a>`).join('');
+const embedUrl=u=>{u=String(u||'');let m;
+  if(m=u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/))return 'https://www.youtube.com/embed/'+m[1];
+  if(m=u.match(/vimeo\.com\/(\d+)/))return 'https://player.vimeo.com/video/'+m[1];
+  if(m=u.match(/bilibili\.com\/video\/(BV[\w]+)/))return 'https://player.bilibili.com/player.html?bvid='+m[1]+'&autoplay=0';
+  return null};
+const mediaEl=(m,cls)=>{
+  if(!m||!m.src)return '';
+  const src=esc(safeUrl(m.src)),alt=esc(m.caption||'');
+  if(m.type==='video'){const e=embedUrl(m.src);
+    return e?`<div class="vid ${cls||''}"><iframe src="${esc(e)}" title="${alt||'Video'}" allowfullscreen loading="lazy"></iframe></div>`
+            :`<div class="vid ${cls||''}"><video src="${src}" controls playsinline preload="metadata"></video></div>`}
+  return `<img src="${src}" alt="${alt}" loading="lazy">`};
+
+const render=c=>{
+  const p=c.profile||{};
+  if(p.name){$('navName').textContent=p.name}
+  if(p.tagline)$('tagline').textContent=p.tagline;
+  $('about').innerHTML=paras(p.about);
+  $('facts').innerHTML=(p.facts||[]).map(f=>`<li><span>${esc(f.label)}</span><span>${rich(f.value)}</span></li>`).join('');
+  $('plinks').innerHTML=linksHtml(p.links);
+
+  const q=c.quirks||[];
+  $('qsample').hidden=!q.some(x=>x.sample);
+  $('qlist').innerHTML=q.map(x=>`<div class="q"><div><h3>${esc(x.title)}</h3><p>${rich(x.text)}</p></div>${x.tag?`<div class="mono t">#${esc(x.tag)}</div>`:''}</div>`).join('');
+
+  const ph=c.photos||[];
+  const gal=$('gal');
+  gal.innerHTML=ph.length?ph.map(x=>`<figure class="ph"><div class="fr">${mediaEl(x)}</div><figcaption class="mono">${rich(x.caption)}${x.link?` · <a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener">link ↗</a>`:''}</figcaption></figure>`).join('')
+    :[1,2,3].map(()=>`<figure class="ph"><div class="fr"><span class="mono">photo coming soon</span></div></figure>`).join('');
+  gal.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{im.parentNode.innerHTML='<span class="mono">photo coming soon</span>'}));
+
+  $('plist').innerHTML=(c.projects||[]).map(x=>{
+    const md=(x.media||[]).filter(m=>m&&m.src);
+    const st=(x.steps||[]).length?`<div class="steps">${x.steps.map(s=>`<div><b>${esc(s.title)}</b><span>${rich(s.text)}</span></div>`).join('')}</div>`:'';
+    const fig=m=>m.type==='video'?`<figure>${mediaEl(m)}${m.caption?`<figcaption class="mono">${esc(m.caption)}</figcaption>`:''}</figure>`
+      :`<figure>${mediaEl(m)}${m.caption?`<figcaption class="mono">${esc(m.caption)}</figcaption>`:''}</figure>`;
+    let right=st;
+    if(md.length){const rest=md.slice(1);
+      right=`<div class="shots">${fig(md[0])}${rest.length||st?`<div class="pair">${rest.map(fig).join('')}${st}</div>`:''}</div>`}
+    return `<article class="proj"><div>${x.kicker?`<div class="mono">${esc(x.kicker)}</div>`:''}<h3>${esc(x.title)}</h3>${paras(x.text)}${(x.tags||[]).length?`<div class="tags">${x.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${(x.links||[]).length?`<div class="btns">${linksHtml(x.links)}</div>`:''}</div>${right}</article>`}).join('');
+};
+
+fetch('content.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(render)
+  .catch(()=>{$('plist').innerHTML='<p class="mono">Content could not be loaded.</p>'});
+
+const gal=$('gal');
+const step=d=>{const f=gal.querySelector('.ph');if(!f)return;gal.scrollBy({left:d*(f.getBoundingClientRect().width+16),behavior:'smooth'})};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+gal.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();step(1)}if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}});
+$('yr').textContent=new Date().getFullYear();
+
+/* thermal grid */
+const cv=$('heat'),cx=cv.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,cols,rows,cell,T=[],px=-1,py=-1,active=false,contact=0,last=performance.now(),auto=0;
+const size=()=>{const r=cv.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cell=W<600?22:30;cols=Math.ceil(W/cell);rows=Math.ceil(H/cell);T=new Float32Array(cols*rows)};
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+const ramp=v=>{v=Math.min(1,Math.max(0,v));const r=Math.round(20+235*Math.min(1,v*1.6)),g=Math.round(14+170*Math.max(0,v-.35)*1.5),b=Math.round(12+40*Math.max(0,v-.8)*5);return `rgb(${r},${Math.min(g,230)},${Math.min(b,200)})`};
+const mats=["wood","plastic","glass","stone","metal"];
+const hero=$('top');
+hero.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();px=e.clientX-r.left;py=e.clientY-r.top;active=true});
+hero.addEventListener('pointerleave',()=>{active=false});
+const rT=$('rT'),rC=$('rC'),rM=$('rM');
+const frame=now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(!active&&!reduce){auto+=dt*.5;px=W*(.62+.25*Math.sin(auto));py=H*(.4+.22*Math.sin(auto*1.7))}
+  const touching=active||!reduce;
+  contact=touching?contact+dt:0;
+  let peak=0;
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const k=j*cols+i,dx=(i+.5)*cell-px,dy=(j+.5)*cell-py,d2=dx*dx+dy*dy;
+    if(touching&&px>=0)T[k]+=Math.exp(-d2/(2*(cell*2.2)**2))*dt*2.6;
+    T[k]*=1-dt*.9;if(T[k]>peak)peak=T[k];
+  }
+  cx.clearRect(0,0,W,H);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const v=T[j*cols+i];if(v<.02){cx.fillStyle='#0c0b0a';cx.fillRect(i*cell+cell/2-1,j*cell+cell/2-1,2,2);continue}
+    cx.fillStyle=ramp(v);const s=Math.max(2,cell*.82*Math.min(1,v*1.4+.15));cx.fillRect(i*cell+(cell-s)/2,j*cell+(cell-s)/2,s,s);
+  }
+  rT.textContent=(24+peak*12).toFixed(1);rC.textContent=contact.toFixed(2);
+  rM.textContent=contact>.6?mats[Math.min(4,Math.max(0,Math.floor((py/H||0)*5)))]:'—';
+  if(!reduce)requestAnimationFrame(frame);
+};
+if(reduce){px=W*.65;py=H*.45;for(let n=0;n<40;n++){for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const dx=(i+.5)*cell-px,dy=(j+.5)*cell-py;T[j*cols+i]+=Math.exp(-(dx*dx+dy*dy)/(2*(cell*2.2)**2))*.05}}frame(performance.now())}
+else requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
