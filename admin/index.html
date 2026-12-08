@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Site admin</title>
-<meta name="claude:search" content="An admin panel for a personal portfolio website hosted on GitHub Pages. The owner signs in with a GitHub token, then edits profile text, quirks, a photo and video gallery and engineering projects, uploads images and videos, adds links and publishes changes as commits. Dark interface with tabs and stacked editable cards, like a small content management system.">
+<meta name="claude:search" content="An admin panel for a personal portfolio website hosted on GitHub Pages. The owner signs in with a username and password, then edits profile text, quirks, a photo and video gallery and engineering projects, uploads images and videos, adds links and publishes changes as commits. Dark interface with tabs and stacked editable cards, like a small content management system.">
 <link rel="icon" href="../assets/evl-logo.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&family=JetBrains+Mono:wght@400&display=swap">
 <style>
@@ -49,6 +49,7 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
     <h1><img src="../assets/evl-logo.png" alt="">Site admin</h1>
     <span id="status">Not connected</span>
     <a class="btn sm" id="viewSite" href="../" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">View site ↗</a>
+    <button class="btn sm" id="logout" hidden>Log out</button>
     <button class="btn pri" id="publish" disabled>Publish</button>
   </div>
   <div class="wrap"><div class="tabs" role="tablist" id="tabs"></div></div>
@@ -61,27 +62,52 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
 .help ol{margin:8px 0 0;padding-left:20px}
 .help li{margin:4px 0}
 .row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.row2.eq{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.chk{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px}
+.chk input{width:auto}
 </style>
 <section class="login" id="login">
-  <h2>Connect to GitHub</h2>
-  <p class="mono">Changes are saved straight into the website's GitHub repository.</p>
-  <div class="row2">
-    <div><label for="repo">Repository (owner/name)</label><input id="repo" value="EvanLiiiu/Personalweb" autocomplete="off"></div>
-    <div><label for="branch">Branch</label><input id="branch" value="main" autocomplete="off"></div>
-  </div>
-  <label for="token">GitHub access token</label>
-  <input id="token" type="password" autocomplete="off" placeholder="github_pat_…">
-  <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" id="remember" style="width:auto" checked> Remember on this device</label>
-  <p><button class="btn pri" id="connect">Connect</button> <span id="loginMsg" class="mono"></span></p>
-  <div class="help">
-    <b>How to get a token · 如何获取 Token（只需一次）</b>
-    <ol>
-      <li>GitHub → 右上角头像 → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
-      <li>Repository access 选 <b>Only select repositories</b> → 选 <b>Personalweb</b></li>
-      <li>Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b></li>
-      <li>生成后复制粘贴到上面。Token 只保存在本浏览器里，不要发给别人。</li>
-    </ol>
-  </div>
+  <form id="signin" hidden autocomplete="on">
+    <h2>Sign in · 登录</h2>
+    <label for="user">Username · 用户名</label>
+    <input id="user" autocomplete="username" autocapitalize="off">
+    <label for="pass">Password · 密码</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <label class="chk"><input type="checkbox" id="remember"> Keep me signed in on this device · 在此设备保持登录</label>
+    <p><button class="btn pri" type="submit">Sign in</button> <span id="loginMsg" class="mono"></span></p>
+    <p class="note"><a href="#" id="toReset">Forgot password? · 忘记密码</a></p>
+  </form>
+
+  <form id="setup" hidden autocomplete="off">
+    <h2 id="setupTitle">First-time setup · 首次设置</h2>
+    <p class="mono" id="setupLead">Do this once. Afterwards, sign in with just a username and password.</p>
+    <div class="row2">
+      <div><label for="repo">Repository (owner/name)</label><input id="repo" value="EvanLiiiu/Personalweb"></div>
+      <div><label for="branch">Branch</label><input id="branch" value="main"></div>
+    </div>
+    <label for="token">GitHub access token</label>
+    <input id="token" type="password" placeholder="github_pat_…">
+    <div class="row2">
+      <div><label for="nuser">Choose a username · 设置用户名</label><input id="nuser" autocomplete="username" autocapitalize="off"></div>
+      <div></div>
+    </div>
+    <div class="row2 eq">
+      <div><label for="npass">Choose a password · 设置密码</label><input id="npass" type="password" autocomplete="new-password"></div>
+      <div><label for="npass2">Repeat password · 再输一次</label><input id="npass2" type="password" autocomplete="new-password"></div>
+    </div>
+    <p class="note">At least 10 characters. Use a password you don't use anywhere else. · 至少 10 位，不要和其他网站重复。</p>
+    <p><button class="btn pri" type="submit">Save and sign in</button> <span id="setupMsg" class="mono"></span></p>
+    <div class="help">
+      <b>How to get a token · 如何获取 Token（只需一次）</b>
+      <ol>
+        <li>GitHub → 右上角头像 → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b></li>
+        <li>Expiration 选 <b>No expiration</b>（或最长期限）</li>
+        <li>Repository access 选 <b>Only select repositories</b> → 选 <b>Personalweb</b></li>
+        <li>Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b></li>
+        <li>粘贴到上面。Token 会用你设置的密码加密后保存，以后只用用户名和密码登录。</li>
+      </ol>
+    </div>
+  </form>
 </section>
 
 <style>
@@ -132,7 +158,7 @@ const S={
     steps:{t:'list',l:'Steps / highlights',item:{title:{t:'text',l:'Title'},text:{t:'text',l:'Text'}},title:x=>x.title},
     links:{t:'list',l:'Links',item:linkS,title:x=>x.label}}
 };
-const TABS=[['profile','Personal'],['quirks','Quirks'],['photos','Photos'],['projects','Engi Projects']];
+const TABS=[['profile','Personal'],['quirks','Quirks'],['photos','Photos'],['projects','Engi Projects'],['account','Account']];
 const blank=s=>Object.fromEntries(Object.entries(s).map(([k,f])=>[k,f.t==='list'||f.t==='tags'?[]:f.t==='select'?f.o[0]:'']));
 
 /* ---------- path helpers ---------- */
@@ -162,6 +188,10 @@ const thumb=m=>{if(!m||!m.src)return 'No file';
 const render=()=>{
   $('tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join('');
   let h='';
+  if(tab==='account'){$('app').innerHTML=`<form class="card" id="acctForm"><h3 style="margin:0 0 4px">Change username or password · 修改用户名或密码</h3><p class="note">Signed in as <b>${esc(who)}</b>.</p>
+    <label for="auser">New username · 新用户名</label><input id="auser" value="${esc(who)}" autocomplete="username" autocapitalize="off">
+    <div class="row2 eq"><div><label for="apass">New password · 新密码</label><input id="apass" type="password" autocomplete="new-password"></div><div><label for="apass2">Repeat · 再输一次</label><input id="apass2" type="password" autocomplete="new-password"></div></div>
+    <p><button class="btn pri" type="submit">Save login</button> <span id="acctMsg" class="mono"></span></p></form>`;return}
   if(tab==='profile')h=`<div class="card"><div class="body">${fields(S.profile,state.profile,['profile'])}</div></div>`;
   else{const arr=state[tab];
     h=arr.length?arr.map((it,i)=>{const p=[tab,i],key=tab+i,t=it.title||it.caption||(it.src?it.src.split('/').pop():'Untitled');
@@ -255,18 +285,66 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 $('publish').onclick=publish;
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
-const connect=async()=>{
-  cfg={repo:$('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),branch:$('branch').value.trim()||'main',token:$('token').value.trim()};
-  if(!cfg.repo||!cfg.token){$('loginMsg').textContent='Repository and token are both needed.';return}
-  $('loginMsg').textContent='Connecting…';
-  try{await load()}catch(e){$('loginMsg').textContent=e.status===401?'Token not accepted — check it was copied fully.':e.status===404?'Repository or content.json not found — check the name, and that the token can access this repository.':'Error: '+e.message;return}
-  if($('remember').checked){store.set('admin.cfg',JSON.stringify(cfg))}else store.del('admin.cfg');
-  const [o,r]=cfg.repo.split('/');$('viewSite').href=`https://${o.toLowerCase()}.github.io/${r}/`;
-  $('login').hidden=true;$('app').hidden=false;setStatus('Connected','ok');render();
-};
-$('connect').onclick=connect;
-$('token').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
-try{const s=JSON.parse(store.get('admin.cfg')||'null');if(s){$('repo').value=s.repo;$('branch').value=s.branch;$('token').value=s.token;connect()}}catch(e){}
+/* ---------- login: GitHub token sealed with username + password ---------- */
+const te=new TextEncoder(),td=new TextDecoder();
+const u8b64=u=>{let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s)};
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const ITER=600000;
+const kdf=async(user,pw,salt,iter)=>{const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:iter,salt:new Uint8Array([...salt,...te.encode(user.trim().toLowerCase())])},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])};
+const seal=async(obj,user,pw)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await kdf(user,pw,salt,ITER);const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))));
+  return{v:1,kdf:'PBKDF2-SHA256',iter:ITER,cipher:'AES-256-GCM',salt:u8b64(salt),iv:u8b64(iv),data:u8b64(ct)}};
+const unseal=async(a,user,pw)=>{const key=await kdf(user,pw,b64u8(a.salt),a.iter||ITER);
+  return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(a.iv)},key,b64u8(a.data))))};
+
+let authFile=null,who='';
+const SESSION='admin.session';
+const show=id=>{for(const x of ['signin','setup'])$(x).hidden=x!==id};
+const enter=async(c,user,remember)=>{
+  cfg=c;who=user;await load();
+  if(remember)store.set(SESSION,JSON.stringify({cfg,who}));
+  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;setStatus('Signed in as '+who,'ok');render()};
+const saveAuth=async(user,pw)=>{
+  const sealed=await seal({repo:cfg.repo,branch:cfg.branch,token:cfg.token},user,pw);
+  let cur=null;try{cur=(await api(`contents/admin/auth.json?ref=${encodeURIComponent(cfg.branch)}`)).sha}catch(e){if(e.status!==404)throw e}
+  await api('contents/admin/auth.json',{method:'PUT',body:JSON.stringify({message:'Update admin login',content:b64enc(JSON.stringify(sealed,null,2)+'\n'),branch:cfg.branch,...(cur?{sha:cur}:{})})});
+  authFile=sealed};
+const pwProblem=(u,a,b)=>!u.trim()?'Choose a username · 请设置用户名':a.length<10?'Password needs at least 10 characters · 密码至少 10 位':a!==b?'Passwords do not match · 两次密码不一致':'';
+
+$('signin').addEventListener('submit',async e=>{e.preventDefault();
+  const u=$('user').value,p=$('pass').value,m=$('loginMsg');
+  if(!u||!p){m.textContent='Enter username and password · 请输入用户名和密码';return}
+  m.textContent='Signing in…';
+  let c;try{c=await unseal(authFile,u,p)}catch(err){m.textContent='Wrong username or password · 用户名或密码错误';$('pass').value='';return}
+  try{await enter(c,u.trim(),$('remember').checked)}catch(err){m.textContent=err.status===401?'The saved GitHub token no longer works — use “Forgot password” to set a new one · Token 已失效，请点“忘记密码”重新设置':'Error: '+err.message}
+});
+$('toReset').onclick=e=>{e.preventDefault();$('setupTitle').textContent='Reset login · 重置登录';$('setupLead').textContent='Enter a GitHub token for this repository to set a new username and password.';show('setup')};
+$('setup').addEventListener('submit',async e=>{e.preventDefault();
+  const m=$('setupMsg'),u=$('nuser').value,a=$('npass').value,b=$('npass2').value;
+  const c={repo:$('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''),branch:$('branch').value.trim()||'main',token:$('token').value.trim()};
+  if(!c.repo||!c.token){m.textContent='Repository and token are both needed · 请填写仓库和 Token';return}
+  const bad=pwProblem(u,a,b);if(bad){m.textContent=bad;return}
+  m.textContent='Checking token…';cfg=c;
+  try{await load()}catch(err){m.textContent=err.status===401?'Token not accepted · Token 无效，请检查是否复制完整':err.status===404?'Repository or content.json not found · 找不到仓库，或 Token 没有这个仓库的权限':'Error: '+err.message;return}
+  m.textContent='Saving login…';
+  try{await saveAuth(u,a)}catch(err){m.textContent='Could not save login: '+err.message+(err.status===403?' · Token 需要 Contents: Read and write 权限':'');return}
+  await enter(c,u.trim(),true);setStatus('Login saved ✓ — from now on just use username and password','ok');
+});
+document.addEventListener('submit',async e=>{if(e.target.id!=='acctForm')return;e.preventDefault();
+  const m=$('acctMsg'),u=$('auser').value,a=$('apass').value,b=$('apass2').value;
+  const bad=pwProblem(u,a,b);if(bad){m.textContent=bad;return}
+  m.textContent='Saving…';
+  try{await saveAuth(u,a);who=u.trim();if(store.get(SESSION))store.set(SESSION,JSON.stringify({cfg,who}));m.textContent='Saved ✓ · 已保存';setStatus('Signed in as '+who,'ok')}catch(err){m.textContent='Error: '+err.message}
+});
+$('logout').onclick=()=>{if(dirty&&!$('logout').dataset.sure){$('logout').dataset.sure=1;$('logout').textContent='Unsaved changes — log out anyway?';return}
+  dirty=false;store.del(SESSION);store.del('admin.cfg');location.reload()};
+
+(async()=>{
+  try{const s=JSON.parse(store.get(SESSION)||'null');if(s&&s.cfg){try{await enter(s.cfg,s.who,true);return}catch(e){store.del(SESSION)}}}catch(e){}
+  try{const r=await fetch('auth.json',{cache:'no-store'});if(r.ok)authFile=await r.json()}catch(e){}
+  if(authFile&&authFile.data){show('signin');$('user').focus()}else show('setup');
+})();
 }
 </script>
 </body>
