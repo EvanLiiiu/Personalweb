@@ -167,23 +167,20 @@ footer .mono a{text-decoration:none}
   <div class="mono">© <span id="yr"></span> Evan · <a href="https://github.com/EvanLiiiu">github.com/EvanLiiiu</a> · <a href="admin/">admin</a></div>
 </footer>
 
+<script src="media.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>{u=String(u||'').trim();return /^(https?:\/\/|mailto:|assets\/|photos\/|\.\/|#)/i.test(u)&&!/^javascript:/i.test(u)?u:'#'};
+const safeUrl=SiteMedia.safe;
 /* text: blank line = new paragraph; [label](url) = link */
 const rich=t=>esc(t).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,l,u)=>`<a href="${esc(safeUrl(u.replace(/&amp;/g,'&')))}" target="_blank" rel="noopener">${l}</a>`);
 const paras=t=>String(t||'').split(/\n\s*\n/).filter(x=>x.trim()).map(x=>`<p>${rich(x).replace(/\n/g,'<br>')}</p>`).join('');
 const linksHtml=ls=>(ls||[]).filter(l=>l&&l.url).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.label||l.url)} ↗</a>`).join('');
-const embedUrl=u=>{u=String(u||'');let m;
-  if(m=u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/))return 'https://www.youtube.com/embed/'+m[1];
-  if(m=u.match(/vimeo\.com\/(\d+)/))return 'https://player.vimeo.com/video/'+m[1];
-  if(m=u.match(/bilibili\.com\/video\/(BV[\w]+)/))return 'https://player.bilibili.com/player.html?bvid='+m[1]+'&autoplay=0';
-  return null};
+const embedUrl=SiteMedia.embed;
 const mediaEl=(m,cls)=>{
   if(!m||!m.src)return '';
-  const src=esc(safeUrl(m.src)),alt=esc(m.caption||'');
+  const src=esc(m.type==='video'?safeUrl(m.src):SiteMedia.image(m.src)),alt=esc(m.caption||'');
   if(m.type==='video'){const e=embedUrl(m.src);
     return e?`<div class="vid ${cls||''}"><iframe src="${esc(e)}" title="${alt||'Video'}" allowfullscreen loading="lazy"></iframe></div>`
             :`<div class="vid ${cls||''}"><video src="${src}" controls playsinline preload="metadata"></video></div>`}
